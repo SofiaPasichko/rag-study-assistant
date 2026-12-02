@@ -91,5 +91,25 @@ export const api = {
   history: () => request("/chat/history"),
   clearHistory: () => request("/chat/history", { method: "DELETE" }),
 
+  summary: (documentId, regenerate = false) =>
+    request("/study/summary", { method: "POST", body: { document_id: documentId, regenerate } }),
+  saveQuizResult: (documentId, answers, quizId) =>
+    request("/progress/quiz", { method: "POST", body: { document_id: documentId, quiz_id: quizId, answers } }),
+  progress: () => request("/progress"),
   library: () => request("/library"),
+  crystals: () => request("/crystals"),
+  labReward: (lab, challenge) => request("/crystals/lab", { method: "POST", body: { lab, challenge } }),
+  unlockTheme: (theme) => request("/crystals/unlock", { method: "POST", body: { theme } }),
+  daily: () => request("/daily"),
+  answerDaily: (answer) => request("/daily/answer", { method: "POST", body: { answer } }),
+  createExam: (kind, documentIds, count, minutes) =>
+    request("/exams", { method: "POST", body: { kind, document_ids: documentIds, count, minutes } }),
+  listExams: () => request("/exams"),
+  getExam: (id) => request(`/exams/${id}`),
+  examHint: (id, n) => request(`/exams/${id}/hint/${n}`, { method: "POST" }),
+  submitExam: (id, answers) => request(`/exams/${id}/submit`, { method: "POST", body: { answers } }),
+  resetProgress: () => request("/progress", { method: "DELETE" }),
+
+  quiz: (documentId, kind, count, topic) =>
+    request("/study/quiz", { method: "POST", body: { document_id: documentId, kind, count, topic: topic || null } }),
 };

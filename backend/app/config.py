@@ -45,6 +45,12 @@ class Settings:
     CHUNK_OVERLAP: int = int(os.getenv("CHUNK_OVERLAP", "100"))
     TOP_K: int = int(os.getenv("TOP_K", "6"))
 
+    # Скільки тексту подавати моделі за один запит для конспекту/квізу (символів).
+    # Безкоштовний Groq дає 8000 токенів/хв, тому шматки невеликі.
+    STUDY_PART_CHARS: int = int(os.getenv("STUDY_PART_CHARS", "5000"))
+    # Максимум частин для конспекту: довгий документ береться рівномірною вибіркою
+    SUMMARY_MAX_PARTS: int = int(os.getenv("SUMMARY_MAX_PARTS", "4"))
+
     FRONTEND_ORIGIN: str = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
 
 

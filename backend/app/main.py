@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .db import Base, engine
 from . import library
-from .routers import auth, chat, documents
+from .routers import auth, chat, crystals, daily, documents, exams, progress, study
 from .routers import library as library_router
 
 Base.metadata.create_all(engine)
@@ -23,7 +23,12 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(chat.router)
+app.include_router(study.router)
+app.include_router(progress.router)
 app.include_router(library_router.router)
+app.include_router(exams.router)
+app.include_router(crystals.router)
+app.include_router(daily.router)
 
 
 @app.on_event("startup")
