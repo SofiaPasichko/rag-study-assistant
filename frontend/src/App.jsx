@@ -1,13 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, getToken, setToken } from "./api";
 import AuthPage from "./pages/AuthPage.jsx";
 import LibraryPage from "./pages/LibraryPage.jsx";
 import ChatPage from "./pages/ChatPage.jsx";
-import { IconChat, IconLibrary, IconLogout, Logo } from "./components/Icons.jsx";
+import SummaryPage from "./pages/SummaryPage.jsx";
+import QuizPage from "./pages/QuizPage.jsx";
+import ProgressPage from "./pages/ProgressPage.jsx";
+import LabPage from "./pages/LabPage.jsx";
+import ExamsPage from "./pages/ExamsPage.jsx";
+import { CrystalCounter, CrystalFX } from "./components/Crystals.jsx";
+import { IconChat, IconExam, IconLab, IconLibrary, IconLogout, IconNotes, IconProgress, IconQuiz, Logo } from "./components/Icons.jsx";
 
 const TABS = [
   { id: "library", label: "Матеріали", Icon: IconLibrary },
   { id: "chat", label: "Чат", Icon: IconChat },
+  { id: "summary", label: "Конспект", Icon: IconNotes },
+  { id: "quiz", label: "Тренування", Icon: IconQuiz },
+  { id: "exams", label: "Контрольні", Icon: IconExam },
+  { id: "lab", label: "Лабораторія", Icon: IconLab },
+  { id: "progress", label: "Прогрес", Icon: IconProgress },
 ];
 
 export default function App() {
@@ -19,6 +30,20 @@ export default function App() {
   const [libraryReady, setLibraryReady] = useState(false);
   // «Пояснити / Конспект / Тренування» з бібліотеки чи «Прогресу» відкривають сторінку з уже вибраною темою
   const [preset, setPreset] = useState(null);
+  // кристали: дані з сервера, число на лічильнику (росте разом з анімацією), «підскок» лічильника
+  const [gems, setGems] = useState(null);
+  const [shownGems, setShownGems] = useState(null);
+  const [bump, setBump] = useState(false);
+  const counterRef = useRef(null);
+  const fxRef = useRef(null);
+  const [theme, setThemeState] = useState(() => {
+    try {
+      return localStorage.getItem("theme") || "grid";
+    } catch {
+      return "grid";
+    }
+  });
+
   useEffect(() => {
     if (!getToken()) return;
     api.me().then(setUser).catch(() => setToken(null)).finally(() => setChecking(false));
@@ -28,6 +53,38 @@ export default function App() {
   useEffect(() => {
     if (user) refreshDocs();
   }, [user]);
+
+  const loadGems = () =>
+    api.crystals().then((g) => {
+      setGems(g);
+      setShownGems(g.balance);
+    }).catch(() => {});
+  useEffect(() => {
+    if (user) loadGems();
+  }, [user]);
+
+  // оформлення (тему) застосовуємо до всієї сторінки
+  useEffect(() => {
+    document.documentElement.className = user ? `theme-${theme}` : "";
+  }, [theme, user]);
+  const setTheme = (t) => {
+    setThemeState(t);
+    try {
+      localStorage.setItem("theme", t);
+    } catch {}
+  };
+
+  // нагорода з сервера → політ кристалів від місця події до лічильника
+  const reward = (r, origin) => {
+    if (!r?.awarded) return;
+    fxRef.current?.play(r, origin);
+    setTimeout(loadGems, 1800);
+  };
+  const onGemTick = (value) => {
+    setShownGems(value);
+    setBump(true);
+    setTimeout(() => setBump(false), 180);
+  };
 
   // теми індексуються при першому запуску сервера — поки не готові, перепитуємо
   useEffect(() => {
@@ -66,6 +123,7 @@ export default function App() {
     setPreset({ ...opts, tab: target, at: Date.now() });
     setTab(target);
   };
+  const trainTopic = (opts) => open("quiz", { ...opts, autostart: true });
   // усе, з чим можна працювати: свої матеріали + теми програми
   const allDocs = [
     ...documents,
@@ -79,7 +137,13 @@ export default function App() {
     refreshDocs,
     goTo: setTab,
     open,
+    trainTopic,
     preset: preset?.tab === tab ? preset : null,
+    reward,
+    gems,
+    reloadGems: loadGems,
+    theme,
+    setTheme,
   };
 
   return (
@@ -92,6 +156,16 @@ export default function App() {
             <span className="brand-sub">помічник з математики</span>
           </span>
         </div>
+        <CrystalCounter
+          ref={counterRef}
+          shown={shownGems}
+          info={gems}
+          bump={bump}
+          onClick={() => {
+            setPreset(null);
+            setTab("progress");
+          }}
+        />
         <nav>
           {TABS.map(({ id, label, Icon }) => (
             <button
@@ -116,9 +190,15 @@ export default function App() {
           </div>
         </div>
       </aside>
+      <CrystalFX ref={fxRef} targetRef={counterRef} onTick={onGemTick} />
       <main className="content">
         {tab === "library" && <LibraryPage {...props} />}
         {tab === "chat" && <ChatPage {...props} />}
+        {tab === "summary" && <SummaryPage {...props} />}
+        {tab === "quiz" && <QuizPage {...props} />}
+        {tab === "progress" && <ProgressPage {...props} />}
+        {tab === "lab" && <LabPage {...props} />}
+        {tab === "exams" && <ExamsPage {...props} />}
       </main>
     </div>
   );
